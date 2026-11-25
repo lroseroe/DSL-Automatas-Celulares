@@ -9,10 +9,12 @@ comparacion: "cant" "(" NOMBRE ")" OP INT
 TIPO : "moore" | "neumann"
 OP: "<=" | ">=" | "==" | "!=" | "<" | ">"
 NOMBRE: /[^\W\d]\w*/ # [^\W\d] que no empiece por numero o simbolo, \w : letras, numeros y _
+COMENTARIO: /\/\/[^\n]*/
 
 %import common.INT
 %import common.WS
-%ignore WS # Ignorar espacios en blanco
+%ignore WS
+%ignore COMENTARIO
 
 # moore(1) considera todos los 8 vecinos de la casilla (en una grilla)
 # neumann(1) considera los 4 vecinos (arriba, abajo, izq, der) de la casilla

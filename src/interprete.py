@@ -26,6 +26,10 @@ class Interprete:
                       for _ in range(self.columnas)] for _ in range(self.filas)]
         self.generacion = 0
 
+    def clear(self):
+        self.grid = [[0] * self.columnas for _ in range(self.filas)]
+        self.generacion = 0
+
     def contar(self, f, c):
         # Cuántos vecinos de la celda (f, c) hay en cada estado
         conteo = [0] * len(self.estados)

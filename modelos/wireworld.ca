@@ -1,0 +1,10 @@
+// Wireworld. La primera regla de conductor es un "no hacer nada" a propósito:
+// como gana la primera regla que aplica, evita que con 3 o más cabezas se active.
+automata Wireworld {
+  estados: vacio, conductor, cabeza, cola
+  vecindad: moore(1)
+  regla: cabeza -> cola
+  regla: cola -> conductor
+  regla: conductor y cant(cabeza) > 2 -> conductor
+  regla: conductor y cant(cabeza) >= 1 -> cabeza
+}

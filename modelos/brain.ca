@@ -1,0 +1,8 @@
+// Brian's Brain: una celda viva pasa a moribunda, y luego a muerta
+automata Cerebro {
+  estados: muerta, viva, moribunda
+  vecindad: moore(1)
+  regla: viva -> moribunda
+  regla: moribunda -> muerta
+  regla: muerta y cant(viva) == 2 -> viva
+}
