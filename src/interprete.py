@@ -37,6 +37,7 @@ class Interprete:
             conteo[self.grid[(f + dy) % self.filas][(c + dx) % self.columnas]] += 1
         return conteo
 
+    # Busca la primera regla que aplica
     def siguiente(self, estado, conteo):
         # Aplica 1ra regla que corresponda; si ninguna, conserva estado
         for r in self.automata.reglas:

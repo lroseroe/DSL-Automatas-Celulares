@@ -1,7 +1,8 @@
 import tkinter as tk
 from pathlib import Path
 from pprint import pformat
-from tkinter import filedialog, ttk
+from tkinter import filedialog, ttk 
+from tkinter import font as tkfont
 
 from lark.exceptions import UnexpectedInput
 
@@ -11,8 +12,13 @@ from semant import analizar
 
 
 FILAS, COLUMNAS, TAM = 40, 40, 14  # grilla de 40x40 con celdas de 14 px
-PALETA = ["#1e1e2e", "#f9e2af", "#89b4fa", "#f38ba8", "#a6e3a1", "#cba6f7"]
+PALETA = ["#181123", "#f9e2af", "#89b4fa", "#e971af", "#57e2e9", "#b785f4"]
 MODELOS = Path(__file__).parent.parent / "modelos" # Ejemplos predefinidos
+FUENTES = ["Cascadia Code", "Consolas", "Menlo", "DejaVu Sans Mono", "Courier New"]
+
+# Colores de la interfaz
+FONDO, PANEL, TEXTO = "#181825", "#1e1e2e", "#cdd6f4"
+BOTON, BOTON_HOVER, ACENTO = "#313244", "#45475a", "#89b4fa"
 
 class App:
     def __init__(self, root):
@@ -21,8 +27,15 @@ class App:
         self.sim = None         # el Interprete actual (None hasta compilar)
         self.running = False
         self.paint = 1         # estado con el que se pinta al arrastrar el ratón
+
+        disponibles = set(tkfont.families())
+        self.familia = next((f for f in FUENTES if f in disponibles), "Courier")
+        tkfont.nametofont("TkDefaultFont").configure(family="Consolas", size=10) # Para botones y labels
+        self._estilo()
+
         self._build()
-        self.open_model("life.ca")
+        self.open_model("life.ca") # Game of Life como predeterminado
+
 
     # Ventana principal
     def _build(self):
@@ -39,15 +52,15 @@ class App:
         self.combo.pack(side="left")
         self.combo.bind("<<ComboboxSelected>>", lambda e: self.open_model(self.combo.get()))
         ttk.Button(barra, text="Abrir…", command=self.open).pack(side="left", padx=4)
-        ttk.Button(barra, text="Guardar…", command=self.guardar).pack(side="left")
+        ttk.Button(barra, text="Guardar…", command=self.save).pack(side="left")
 
-        self.editor = tk.Text(izq, width=48, height=16, font=("Courier", 11), undo=True)
+        self.editor = self._texto(izq, 16, 11, undo=True)
         self.editor.pack(fill="both", expand=True, pady=4)
 
         pestanas = ttk.Notebook(izq)
         pestanas.pack(fill="both", expand=True)
-        self.mensajes = tk.Text(pestanas, width=48, height=10, font=("Courier", 10))
-        self.panel_ast = tk.Text(pestanas, width=48, height=10, font=("Courier", 10))
+        self.mensajes = self._texto(pestanas, 10, 10)
+        self.panel_ast = self._texto(pestanas, 10, 10)
         pestanas.add(self.mensajes, text="Mensajes")
         pestanas.add(self.panel_ast, text="AST")
 
@@ -61,8 +74,11 @@ class App:
         ttk.Button(botones, text="Aleatorio", command=self.aleatorio).pack(side="left", padx=4)
         ttk.Button(botones, text="Limpiar", command=self.clear).pack(side="left")
         ttk.Label(botones, text="Velocidad").pack(side="left", padx=(10, 0))
+
         self.velocidad = tk.Scale(botones, from_=500, to=20, orient="horizontal",
-                                  showvalue=False, length=100)  # retardo en ms
+                            showvalue=False, length=80,  # retardo en ms
+                            bg=FONDO, fg=TEXTO, troughcolor=BOTON, bd=0,
+                            highlightthickness=0, activebackground=ACENTO)
         self.velocidad.set(100)
         self.velocidad.pack(side="left")
         self.lbl_gen = ttk.Label(botones, text="Generación 0")
@@ -71,12 +87,49 @@ class App:
         self.canvas = tk.Canvas(der, width=COLUMNAS * TAM, height=FILAS * TAM,
                                 bg=PALETA[0], highlightthickness=0)
         self.canvas.pack(pady=6)
+
         self.celdas = [[self.canvas.create_rectangle(c * TAM, f * TAM, (c + 1) * TAM, (f + 1) * TAM,
                                                      fill=PALETA[0], outline="#313244")
                         for c in range(COLUMNAS)] for f in range(FILAS)]
         self.canvas.bind("<Button-1>", self.clic)
         self.canvas.bind("<B1-Motion>", self.drag)
 
+    def _estilo(self):
+        """Tema oscuro para los widgets ttk (el tema 'clam' sí respeta los colores)."""
+        self.root.configure(bg=FONDO)
+        s = ttk.Style()
+        s.theme_use("clam")
+        s.configure(".", background=FONDO, foreground=TEXTO,
+                    bordercolor=FONDO, lightcolor=FONDO, darkcolor=FONDO)
+        s.configure("TLabel", background=FONDO, foreground=TEXTO)
+        s.configure("TButton", background=BOTON, foreground=TEXTO, borderwidth=0,
+                    focusthickness=0, padding=(8, 5))
+        s.map("TButton", background=[("pressed", ACENTO), ("active", BOTON_HOVER)],
+              foreground=[("pressed", FONDO)])
+        s.configure("TNotebook", background=FONDO, borderwidth=0)
+        s.configure("TNotebook.Tab", background=BOTON, foreground=TEXTO,
+                    padding=(14, 6), borderwidth=0)
+        s.map("TNotebook.Tab", background=[("selected", ACENTO)],
+              foreground=[("selected", FONDO)])
+        s.configure("TCombobox", fieldbackground=BOTON, background=BOTON, foreground=TEXTO,
+                    arrowcolor=TEXTO, bordercolor=BOTON, lightcolor=BOTON,
+                    darkcolor=BOTON, borderwidth=0, padding=4)
+        s.map("TCombobox", fieldbackground=[("readonly", BOTON)],
+              foreground=[("readonly", TEXTO)], selectbackground=[("readonly", BOTON)],
+              selectforeground=[("readonly", TEXTO)])
+        
+        # La lista desplegable del Combobox es un widget de tk, se configura aparte
+        self.root.option_add("*TCombobox*Listbox.background", BOTON)
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXTO)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", ACENTO)
+        self.root.option_add("*TCombobox*Listbox.selectForeground", FONDO)
+
+    def _texto(self, padre, alto, tam, **extra):
+        # Cuadro de texto con la fuente y los colores de la app
+        return tk.Text(padre, width=44, height=alto, font=(self.familia, tam),
+                       bg=PANEL, fg=TEXTO, insertbackground=TEXTO,
+                       selectbackground=BOTON_HOVER, relief="flat", bd=0,
+                       highlightthickness=0, padx=8, pady=6, **extra)
 
     def open_model(self, nombre):
         self.combo.set(nombre)
@@ -88,16 +141,16 @@ class App:
         if ruta:
             self.cargar_texto(Path(ruta).read_text(encoding="utf-8"))
 
-    def guardar(self):
+    def save(self):
         ruta = filedialog.asksaveasfilename(initialdir=str(MODELOS), defaultextension=".ca",
                                             filetypes=[("Autómatas", "*.ca")])
         if ruta:
             Path(ruta).write_text(self.editor.get("1.0", "end-1c"), encoding="utf-8")
 
     def cargar_texto(self, texto):
-        self.editor.delete("1.0", "end")
+        self.editor.delete("1.0", "end") # Clear widget Text
         self.editor.insert("1.0", texto)
-        self.compile()
+        self.compile() #Compila de inmmediato un archivo cargado
 
     @staticmethod
     def _write(widget, texto):
@@ -114,7 +167,7 @@ class App:
         texto = self.editor.get("1.0", "end-1c")
 
         try:
-            automata = cargar(texto)
+            automata = cargar(texto) # Parsing
         except UnexpectedInput as e:
             self._write(self.mensajes,
                            f"[error de sintaxis] línea {e.line}, columna {e.column}\n\n"
@@ -128,7 +181,7 @@ class App:
         if any(nivel == "error" for nivel, _ in problemas):
             return False
 
-        self._write(self.panel_ast, pformat(automata))
+        self._write(self.panel_ast, pformat(automata)) # Mostrar AST
         self.sim = Interprete(automata, FILAS, COLUMNAS)
         self.draw()
         return True
@@ -138,6 +191,7 @@ class App:
         # Hay un autómata compilado (lo compila si todavía no) 
         return self.sim is not None or self.compilar()
 
+    # Alternar entre Ejecutar/Pausar
     def alternate(self):
         if self.running: self.stop()
         elif self._ready():
@@ -149,16 +203,19 @@ class App:
         self.running = False
         self.btn_ejecutar.config(text="Ejecutar")
 
+    # Avanzar una sola generación del automata
     def _tick(self):
         if self.running:
             self.paso()
-            self.root.after(self.velocidad.get(), self._tick)
+            #Luego de los tics de la velocidad, avanza un paso
+            self.root.after(self.velocidad.get(), self._tick) 
 
     def paso(self):
         if self._ready():
             self.sim.paso()
             self.draw()
 
+    # Genera una muestra aleatoria 
     def aleatorio(self):
         if self._ready():
             self.sim.aleatorizar(0.3)
@@ -184,7 +241,7 @@ class App:
         # Un clic cambia la celda al siguiente estado y fija ese como paint
         f, c = evento.y // TAM, evento.x // TAM
         if self.sim is not None and 0 <= f < FILAS and 0 <= c < COLUMNAS:
-            self.paint = (self.sim.grid[f][c] + 1) % len(self.sim.estados)
+            self.paint = (self.sim.grid[f][c] + 1) % len(self.sim.estados) # Color del mouse actual
             self.sim.grid[f][c] = self.paint
             self._pintar(f, c)
 
