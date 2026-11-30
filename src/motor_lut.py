@@ -36,6 +36,7 @@ class InterpreteLUT(Interprete): # Hereda de Interprete
 
 class MotorLUT:
     # Motor rápido: Tabla de transición y NumPy para contar vecinos de toda la grilla a la vez 
+    # Similar a Interprete pero con Numpy para optimizar
 
     def __init__(self, automata, filas, columnas):
         self.filas = filas
@@ -64,12 +65,12 @@ class MotorLUT:
         # idx es una matriz con cada celda siendo estado * base ** m (Se actualizarán todas las celdas)
         idx = self.grid.astype(np.int32) * self.base ** len(self.relevantes)
         for j, r in enumerate(self.relevantes):
-            esta = (self.grid == r)                       # True donde hay un estado relevante (r)
+            rel = (self.grid == r)                       # True donde hay un estado relevante (r)
             cant = np.zeros(self.grid.shape, dtype=np.int32) # Acumulará cuantos vecinos en estado r tiene una celda
 
             for dy, dx in self.vecinos: # Recorrer toda la vecindad
-                # roll desplaza toda la matriz "esta", (f, c) queda en (f+dy, c+dx)
-                cant += np.roll(esta, (-dy, -dx), axis=(0, 1)) 
+                # roll desplaza toda la matriz "esta", en (f, c) queda lo que habia en (f+dy, c+dx)
+                cant += np.roll(rel, (-dy, -dx), axis=(0, 1)) 
             idx += cant * self.base ** j
         self.grid = self.lut[idx] # Matriz nueva con el estado de todas las celdas calculado
         self.generacion += 1

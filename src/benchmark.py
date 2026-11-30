@@ -14,11 +14,10 @@ MOTORES = [("Intérprete del AST", Interprete),
            ("LUT en Python", InterpreteLUT),
            ("LUT + NumPy", MotorLUT)]
 
-
 def cargar_ejemplo(nombre):
     return cargar((EJEMPLOS / nombre).read_text(encoding="utf-8"))
 
-# Grilla n x n con ~30% de celdas en estados distintos del primero.
+# Grilla n x n con 30% de celdas en estados distintos del primero
 def grilla_inicial(k, n, semilla=0):
     rng = np.random.default_rng(semilla)
     ocupadas = rng.random((n, n)) < 0.3
@@ -32,7 +31,7 @@ def con_grilla(Motor, automata, datos):
 
 
 def verificar(pasos=30):
-    # Los tres motores deben producir la misma grilla
+    # Los tres motores deben producir la misma grilla para todos los modelos predeterminados
     ok = True
     for ruta in sorted(EJEMPLOS.glob("*.ca")):
         if ruta.name == "con_errores.ca":
@@ -43,8 +42,9 @@ def verificar(pasos=30):
         for _ in range(pasos):
             for m in motores:
                 m.paso()
-        referencia = np.array(motores[0].grid)
-        iguales = all(np.array_equal(referencia, np.array(m.grid)) for m in motores[1:])
+        #Tras 30 pasos se revisa si todos los motores coinciden en cada celda       
+        ref = np.array(motores[0].grid)
+        iguales = all(np.array_equal(ref, np.array(m.grid)) for m in motores[1:])
         print(f"  {ruta.name:<16} {"IGUALES" if iguales else "DIFERENTES"}")
         ok = ok and ok
     return ok
