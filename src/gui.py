@@ -29,7 +29,7 @@ BOTON, BOTON_HOVER, ACENTO = "#313244", "#45475a", "#89b4fa"
 class App:
     def __init__(self, root):
         self.root = root
-        root.title("Celullar Automata Lab")
+        root.title("Cellular Automata Lab")
         self.sim = None         # Interprete actual (None hasta compilar)
         self.running = False
         self.paint = 1         # Estado con el que se pinta al arrastrar el ratón
@@ -56,7 +56,7 @@ class App:
         barra = ttk.Frame(izq)
         barra.pack(fill="x")
         # Seleccionar alguno de los modelos predeterminados
-        self.combo = ttk.Combobox(barra, state="readonly", width=18,
+        self.combo = ttk.Combobox(barra, state="readonly", width=22,
                                   values=sorted(p.name for p in MODELOS.glob("*.ca")))
         self.combo.pack(side="left")
         self.combo.bind("<<ComboboxSelected>>", lambda e: self.open_model(self.combo.get()))
@@ -82,14 +82,7 @@ class App:
         ttk.Button(botones, text="Paso", command=self.paso).pack(side="left")
         ttk.Button(botones, text="Aleatorio", command=self.aleatorio).pack(side="left", padx=4)
         ttk.Button(botones, text="Limpiar", command=self.clear).pack(side="left")
-        ttk.Label(botones, text="Velocidad").pack(side="left", padx=(10, 0))
 
-        self.velocidad = tk.Scale(botones, from_=500, to=20, orient="horizontal",
-                            showvalue=False, length=80,  # retardo en ms
-                            bg=FONDO, fg=TEXTO, troughcolor=BOTON, bd=0,
-                            highlightthickness=0, activebackground=ACENTO)
-        self.velocidad.set(100)
-        self.velocidad.pack(side="left")
         self.lbl_gen = ttk.Label(botones, text="Generación 0")
         self.lbl_gen.pack(side="left", padx=8)
 
@@ -102,7 +95,14 @@ class App:
         self.lbl_motor = ttk.Label(mode, text="")
         self.lbl_motor.pack(side="left")
 
-
+        ttk.Label(mode, text="Velocidad").pack(side="left", padx=(10, 0))
+        self.velocidad = tk.Scale(mode, from_=500, to=20, orient="horizontal",
+                                    showvalue=False, length=80,  # retardo en ms
+                                    bg=FONDO, fg=TEXTO, troughcolor=BOTON, bd=0,
+                                    highlightthickness=0, activebackground=ACENTO)
+        self.velocidad.set(100)
+        self.velocidad.pack(side="left")
+        
         self.canvas = tk.Canvas(der, width=COLUMNAS * TAM, height=FILAS * TAM,
                                 bg=PALETA[0], highlightthickness=0)
         self.canvas.pack(pady=6)
@@ -156,7 +156,7 @@ class App:
 
     def _texto(self, padre, alto, tam, **extra):
         # Cuadro de texto con la fuente y los colores de la app
-        return tk.Text(padre, width=44, height=alto, font=(self.familia, tam),
+        return tk.Text(padre, width=46, height=alto, font=(self.familia, tam),
                        bg=PANEL, fg=TEXTO, insertbackground=TEXTO,
                        selectbackground=BOTON_HOVER, relief="flat", bd=0,
                        highlightthickness=0, padx=8, pady=6, **extra)
@@ -209,7 +209,7 @@ class App:
         problemas = analizar(automata)
         lineas = [f"[{nivel}] {msg}" for nivel, msg in problemas]
         self._write(self.mensajes, "\n".join(lineas) or "Compilación correcta: sin problemas.")
-        if any(nivel == "error" for nivel, _ in problemas):
+        if any(nivel == "Error" for nivel, _ in problemas):
             return False
 
         self._write(self.panel_ast, pformat(automata)) # Mostrar AST
@@ -250,7 +250,7 @@ class App:
 
             dt = max(statistics.median(self.tiempos), 1e-9)  # Mediana ignora picos aislados
             nombre = "LUT + NumPy" if isinstance(self.sim, MotorLUT) else "Intérprete AST"
-            self.lbl_motor.config(text=f"{nombre}: {dt * 1000:.2f} ms/paso ({1 / dt:,.0f} gen/s)")
+            self.lbl_motor.config(text=f"{1 / dt:,.0f} gen/s")
 
             self.sim.paso()
             self.draw()

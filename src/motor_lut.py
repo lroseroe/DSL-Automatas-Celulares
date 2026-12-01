@@ -66,11 +66,12 @@ class MotorLUT:
         idx = self.grid.astype(np.int32) * self.base ** len(self.relevantes)
         for j, r in enumerate(self.relevantes):
             rel = (self.grid == r)                       # True donde hay un estado relevante (r)
-            cant = np.zeros(self.grid.shape, dtype=np.int32) # Acumulará cuantos vecinos en estado r tiene una celda
+            cant = np.zeros(self.grid.shape, dtype=np.int32) 
 
             for dy, dx in self.vecinos: # Recorrer toda la vecindad
                 # roll desplaza toda la matriz "esta", en (f, c) queda lo que habia en (f+dy, c+dx)
-                cant += np.roll(rel, (-dy, -dx), axis=(0, 1)) 
+                # Se suman copias desplazadas de la matriz
+                cant += np.roll(rel, (-dy, -dx), axis=(0, 1)) # Contar num de vecinos en estados r tiene la celda
             idx += cant * self.base ** j
         self.grid = self.lut[idx] # Matriz nueva con el estado de todas las celdas calculado
         self.generacion += 1

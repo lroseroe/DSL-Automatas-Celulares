@@ -34,7 +34,7 @@ def verificar(pasos=30):
     # Los tres motores deben producir la misma grilla para todos los modelos predeterminados
     ok = True
     for ruta in sorted(EJEMPLOS.glob("*.ca")):
-        if ruta.name == "con_errores.ca":
+        if ruta.name == "bad.ca":
             continue
         automata = cargar(ruta.read_text(encoding="utf-8"))
         datos = grilla_inicial(len(automata.estados), 30)
