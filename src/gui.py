@@ -222,7 +222,7 @@ class App:
     # ----------- Simulación  ------------
     def _ready(self):
         # Hay un autómata compilado (lo compila si todavía no) 
-        return self.sim is not None or self.compilar()
+        return self.sim is not None or self.compile()
 
     # Alternar entre Ejecutar/Pausar
     def alternate(self):

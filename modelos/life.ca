@@ -5,3 +5,4 @@ automata Life {
     regla: viva y cant(viva) > 3 -> muerta
     regla: muerta y cant(viva) == 3 -> viva
 }
+
